@@ -183,6 +183,102 @@ sudo mv /usr/share/dbus-1/services/org.knopwob.dunst.service \
 
 ---
 
+## Issue 7: Executable udev Rules & Autostart Files
+
+### Symptom
+```
+Configuration file /etc/udev/rules.d/50-android.rules is marked executable.
+Configuration file /etc/udev/rules.d/51-edl.rules is marked executable.
+Configuration file /home/mrhell/.config/autostart/jetbrains-toolbox.desktop is marked executable.
+```
+
+### Fix
+```bash
+sudo chmod -x /etc/udev/rules.d/50-android.rules \
+              /etc/udev/rules.d/51-edl.rules \
+              /home/mrhell/.config/autostart/jetbrains-toolbox.desktop
+```
+
+---
+
+## Issue 8: Missing Wireless Regulatory Database
+
+### Symptom
+```
+faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
+cfg80211: failed to load regulatory.db
+```
+
+### Fix
+```bash
+sudo pacman -S wireless-regdb
+```
+
+---
+
+## Issue 9: Corrupted System Journals
+
+### Symptom
+```
+File /var/log/journal/.../system.journal corrupted or uncleanly shut down
+File /var/log/journal/.../user-1000.journal corrupted or uncleanly shut down
+```
+
+### Root Cause
+Accumulated unclean shutdowns from NVMe crashes corrupted old journal files.
+
+### Fix
+```bash
+sudo journalctl --rotate
+sudo journalctl --vacuum-size=200M
+```
+
+---
+
+## Issue 10: lm_sensors BUS_MODULES Warning
+
+### Symptom
+```
+lm_sensors.service: Referenced but unset environment variable evaluates to an empty string: BUS_MODULES
+```
+
+### Fix
+Add empty definition to `/etc/conf.d/lm_sensors`:
+```bash
+echo 'BUS_MODULES=""' | sudo tee -a /etc/conf.d/lm_sensors
+```
+
+---
+
+## Issue 11: ACPI/PS2/HPET Firmware Warnings
+
+### Symptom
+```
+[Firmware Bug]: TSC ADJUST: CPU0: ... force to 0
+hpet_acpi_add: no address or irqs in _CRS
+i8042: PNP: PS/2 appears to have AUX port disabled
+```
+
+### Root Cause
+Lenovo BIOS firmware bugs. These are harmless but fill kernel log with noise.
+
+### Fix
+Added kernel parameters to `/etc/default/grub` `GRUB_CMDLINE_LINUX`:
+```
+i8042.nopnp hpet=disable
+```
+The TSC firmware bug is handled by the kernel automatically (already logged as "fixing all errors").
+
+---
+
+## Final Kernel Cmdline
+
+```
+zswap.enabled=0 rootfstype=ext4 nvme_core.default_ps_max_latency_us=0 pcie_aspm=off i8042.nopnp hpet=disable
+```
+
+---
+
 ## Verification Commands
 
 ```bash
